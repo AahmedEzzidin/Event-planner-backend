@@ -26,8 +26,8 @@ func main() {
 	defer database.CloseDB()
 
 	// Initialize handlers
+	authHandler := handlers.NewAuthHandler(database.DB)
 	userHandler := handlers.NewUserHandler(database.DB)
-	eventHandler := handlers.NewEventHandler(database.DB)
 
 	// Setup router
 	router := mux.NewRouter()
@@ -39,29 +39,26 @@ func main() {
 	router.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		fmt.Fprintf(w, `{"status":"ok","message":"Event Planner API is running"}`)
+		fmt.Fprintf(w, `{"status":"ok","message":"Event Planner API - Phase 0: Authentication"}`)
 	}).Methods("GET")
 
-	// API routes
+	// API routes for authentication (Phase 0)
 	api := router.PathPrefix("/api/v1").Subrouter()
+
+	// Authentication routes
+	api.HandleFunc("/auth/signup", authHandler.Signup).Methods("POST")
+	api.HandleFunc("/auth/login", authHandler.Login).Methods("POST")
+	api.HandleFunc("/auth/check", authHandler.CheckAuth).Methods("GET")
 
 	// User routes
 	api.HandleFunc("/users", userHandler.GetAllUsers).Methods("GET")
-	api.HandleFunc("/users/{id}", userHandler.GetUserByID).Methods("GET")
+	api.HandleFunc("/users/{id}", userHandler.GetUser).Methods("GET")
 	api.HandleFunc("/users", userHandler.CreateUser).Methods("POST")
 	api.HandleFunc("/users/{id}", userHandler.UpdateUser).Methods("PUT")
 	api.HandleFunc("/users/{id}", userHandler.DeleteUser).Methods("DELETE")
 
-	// Event routes
-	api.HandleFunc("/events", eventHandler.GetAllEvents).Methods("GET")
-	api.HandleFunc("/events/{id}", eventHandler.GetEventByID).Methods("GET")
-	api.HandleFunc("/events", eventHandler.CreateEvent).Methods("POST")
-	api.HandleFunc("/events/{id}", eventHandler.UpdateEvent).Methods("PUT")
-	api.HandleFunc("/events/{id}", eventHandler.DeleteEvent).Methods("DELETE")
-
 	// Start server
 	addr := fmt.Sprintf("%s:%s", config.AppConfig.Host, config.AppConfig.Port)
-	fmt.Printf("Server starting on %s\n", addr)
+	fmt.Printf("Event Planner Phase 0 Server starting on %s\n", addr)
 	log.Fatal(http.ListenAndServe(addr, router))
 }
-
